@@ -57,17 +57,18 @@ const data = jenis => {
   return sebentuk(awal, simpanan[jenis]) ? simpanan[jenis] : awal;
 };
 
-const nota = p => {
+const demo = p => {
   const D = DEMO[p.coba];
   if (!D) return "";
   const d = data(p.coba);
-  return `<div><div class="rangkap"><div class="nota" data-demo="${p.coba}">
-    <div class="kop"><b>${aman(p.nama)}</b><button type="button" class="ulang" id="ulang">Reset angka</button></div>
+  return `<div class="kertas" data-demo="${p.coba}">
+    <div class="kop"><h2>Coba hitungannya</h2><button type="button" class="ulang" id="ulang">Reset angka</button></div>
     ${D.atas(d)}
     <table><thead><tr>${D.kepala.map((k, i) => `<th scope="col" style="width:${D.lebar[i]}%">${k}</th>`).join("")}</tr></thead>
     <tbody>${D.baris(d).map(r => `<tr>${r.map(s => `<td>${s}</td>`).join("")}</tr>`).join("")}</tbody></table>
     <div class="hasil" aria-live="polite"></div>
-  </div></div><p class="petunjuk">Yang bertulisan tangan bisa kamu ganti. Angka di halaman ini cuma contoh.</p></div>`;
+    <p class="petunjuk">Yang bertulisan pulpen bisa kamu ganti. Angkanya cuma disimpan di browsermu.</p>
+  </div>`;
 };
 
 const hitungUlang = () => {
@@ -81,54 +82,90 @@ const hitungUlang = () => {
 
 /* ---------- pembayaran ---------- */
 const linkSah = s => { try { const u = new URL(String(s).trim()); return u.protocol === "https:" ? u.href : ""; } catch { return ""; } };
+const usul = (ya, teks) => ya && TOKO.modeContoh ? `<p class="usulan">${teks}</p>` : "";
 const beli = p => {
-  const link = linkSah(p.linkBayar);
-  return link
-    ? `<a class="tombol" id="beli" href="${aman(link)}" target="_blank" rel="noopener">Beli ${rp(p.harga)}</a>
-       <p class="catatan">Bayarnya di halaman Mayar. Link unduhan datang otomatis setelah pembayaran terkonfirmasi.</p>`
-    : `<button type="button" class="tombol" id="beli" disabled>Belum bisa dibeli</button>
-       <p class="catatan">Pembayaran buat template ini lagi disiapin.</p>`;
+  const link = p.siap && linkSah(p.linkBayar);
+  if (link) return `<a class="tombol" href="${aman(link)}" target="_blank" rel="noopener">Beli ${rp(p.harga)}</a><p class="kecil">Bayarnya di halaman Mayar. Link unduhan dikirim otomatis setelah pembayaran terkonfirmasi.</p>`;
+  return `<button type="button" class="tombol" disabled>Belum bisa dibeli</button><p class="kecil">${p.siap ? "Pembayarannya lagi disiapin." : "Filenya belum dibuat. Yang bisa dipakai baru hitungan contohnya."}</p>`;
+};
+
+/* ---------- isi file asli ---------- */
+const kelas = j => [j.replace(">", "").split("").join(" "), j.includes(">") ? "r" : ""].filter(Boolean).join(" ");
+const tabel = L => {
+  const K = L.kol.length, huruf = i => String.fromCharCode(65 + i);
+  return `<table class="sel" style="width:${30 + L.kol.reduce((a, b) => a + b, 0) * 5.75}px"><thead><tr><th style="width:30px"></th>${L.kol.map((l, i) => `<th style="width:${l * 5.75}px">${huruf(i)}</th>`).join("")}</tr></thead>
+  <tbody${K === 2 ? ' class="lipat"' : ""}>${L.baris.map((b, r) => `<tr><th>${r + 1}</th>${r < 2
+    ? `<td colspan="${K}" class="${kelas(b[0][1])}">${aman(b[0][0])}</td>`
+    : b.map(s => Array.isArray(s) ? `<td class="${kelas(s[1])}">${aman(s[0])}</td>` : `<td>${aman(s)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+};
+const lembarProduk = p => (typeof LEMBAR === "object" && LEMBAR[p.id]) || [];
+const pilihLembar = (p, nama) => {
+  const L = lembarProduk(p).find(x => x.nama === nama), g = document.getElementById("gulir");
+  if (!L || !g) return;
+  g.innerHTML = tabel(L); g.scrollTop = g.scrollLeft = 0;
+  g.setAttribute("aria-label", "Isi sheet " + nama);
+  document.getElementById("ket").textContent = (p.lembar && p.lembar[nama]) || "";
+  document.querySelectorAll("[data-lembar]").forEach(t => t.setAttribute("aria-pressed", t.dataset.lembar === nama));
+};
+const berkas = p => {
+  const L = lembarProduk(p);
+  if (!L.length) return "";
+  return `<section class="jarak bagian"><div class="lebar"><h2>Isi filenya, sheet demi sheet</h2><div class="berkas">
+    <ol class="langkah">${(p.langkah || []).map(([j, t, s]) => `<li><button type="button" data-lembar="${aman(s)}"><span><b>${aman(j)}</b><span>${aman(t)}</span></span></button></li>`).join("")}</ol>
+    <div><div class="buku"><div class="gulir" id="gulir" tabindex="0" role="region"></div>
+    <div class="tab">${L.map(x => `<button type="button" data-lembar="${aman(x.nama)}">${aman(x.nama)}</button>`).join("")}</div></div>
+    <p class="ket" id="ket" aria-live="polite"></p></div></div></div></section>`;
 };
 
 /* ---------- halaman ---------- */
-const kepala = `${TOKO.modeContoh ? `<div class="contoh"><p>Toko ini masih contoh. Produk dan harganya belum final, dan belum bisa dibeli.</p></div>` : ""}
-<header><div class="isi"><a class="nama" href="#beranda">${aman(TOKO.nama)}</a>
-<nav aria-label="Menu"><a href="#template">Template</a><a href="#cara-beli">Cara beli</a><a href="#tanya">Tanya</a></nav></div></header>`;
+const kepala = `${TOKO.modeContoh ? `<div class="draf jarak"><p class="lebar">Toko ini masih contoh. Harga dan aturannya belum final, dan belum bisa beli.</p></div>` : ""}
+<header class="jarak"><div class="lebar"><a class="nama" href="#beranda">${aman(TOKO.nama)}</a>
+<nav aria-label="Menu"><a href="#template">Template</a><a href="#cara-beli">Cara beli</a></nav></div></header>`;
 
-const kaki = () => {
+const kontak = () => {
   const { whatsapp, email } = TOKO.kontak, wa = String(whatsapp).replace(/\D/g, "");
-  const cara = [
+  return [
     wa && `WhatsApp: <a href="https://wa.me/${wa}" target="_blank" rel="noopener">+${wa}</a>`,
     email && `Email: <a href="mailto:${aman(email)}">${aman(email)}</a>`
-  ].filter(Boolean);
-  return `<footer class="band" id="kontak"><div class="isi"><a class="nama" href="#beranda">${aman(TOKO.nama)}</a>
-    <p>${cara.join("<br>") || "Kontak penjual belum diisi."}</p></div></footer>`;
+  ].filter(Boolean).join("<br>") || "Kontak penjual belum diisi.";
 };
+const kaki = () => `<footer class="jarak"><div class="lebar"><a class="nama" href="#beranda">${aman(TOKO.nama)}</a><p>${kontak()}</p></div></footer>`;
 
-const kartu = p => {
-  const h = DEMO[p.coba] && DEMO[p.coba].hitung(DEMO[p.coba].awal());
-  return `<li><a href="#${aman(p.id)}">${h ? `<span class="angka"><small>${h.utama[0]}</small><strong>${angka(h.utama[1])}</strong></span>` : ""}
-    <div class="ket"><h3>${aman(p.nama)}</h3><span>${aman(p.ringkas)}</span>
-    <span class="bawah"><span class="harga">${rp(p.harga)}</span><span class="lihat">${h ? "Coba dan lihat isinya" : "Lihat isinya"}</span></span></div></a></li>`;
+const map = (p, i) => {
+  const intip = p.siap && lembarProduk(p).find(x => x.nama === "Bulan ini");
+  return `<a class="map ${aman(p.warna)}${intip ? " satu" : ""}" href="#${aman(p.id)}"><span class="kuping" style="left:${[5, 34, 58][i % 3]}%">${p.siap ? "Udah jadi" : "Lagi dibuat"}</span>
+    <div class="jarak dalam"><div class="lebar"><div><h2>${aman(p.nama)}</h2><p>${aman(p.ringkas)}</p>
+    ${p.siap ? `<p class="harga">${rp(p.harga)}</p>` : `<p>Filenya belum ada, tapi hitungannya udah bisa dicoba.</p>`}</div>
+    ${intip ? `<div class="intip" aria-hidden="true">${tabel(intip)}</div>` : ""}</div></div></a>`;
 };
 
 const beranda = () => `${kepala}<main>
-<section class="band depan" id="beranda"><div class="isi dua"><div class="kata"><h1>${aman(TOKO.judul)}</h1><p>${aman(TOKO.kalimat)}</p>
-<a class="tombol" href="#${aman(TOKO.produk[0].id)}">Lihat ${aman(TOKO.produk[0].nama.toLowerCase())}</a></div>${nota(TOKO.produk[0])}</div></section>
-<section class="band" id="template"><div class="isi"><h2>Semua template</h2><ul class="rak">${TOKO.produk.map(kartu).join("")}</ul></div></section>
-<section class="band cara" id="cara-beli"><div class="isi"><h2>Cara belinya</h2><ol>
-<li><h3>Coba di halaman produk</h3><p>Ganti angkanya sampai kamu yakin templatenya pas.</p></li>
-<li><h3>Bayar lewat Mayar</h3><p>Bisa QRIS, transfer bank, atau e-wallet. Satu pembayaran buat satu template.</p></li>
-<li><h3>Unduh filenya</h3><p>Link unduhan datang otomatis setelah pembayaran terkonfirmasi.</p></li></ol></div></section>
-<section class="band" id="tanya"><div class="isi"><h2 style="margin-bottom:22px">Yang sering ditanyain</h2>${TOKO.tanya.map(([t, j]) => `<details><summary>${aman(t)}</summary><p>${aman(j)}</p></details>`).join("")}</div></section>
+<section class="jarak buka" id="beranda"><h1 class="lebar">${aman(TOKO.kalimat)}</h1></section>
+<section id="template" aria-label="Semua template">${TOKO.produk.map(map).join("")}</section>
+<section class="jarak info" id="cara-beli"><div class="lebar"><h2>Cara beli</h2><p class="ket">${aman(TOKO.caraBeli)}</p></div></section>
 </main>${kaki()}`;
 
-const rincian = p => `${kepala}<main>
-<section class="band depan"><div class="isi"><a class="balik" href="#template">Kembali ke semua template</a>
-<div class="dua atas"><div class="rinci"><h1>${aman(p.nama)}</h1><p>${aman(p.ringkas)}</p><p class="harga">${rp(p.harga)}</p>${beli(p)}</div>${nota(p)}</div></div></section>
-<section class="band"><div class="isi dalam"><div><h2>Isi filenya</h2><ul>${p.isi.map(x => `<li>${aman(x)}</li>`).join("")}</ul></div>
-<div><h2>Cocok buat siapa</h2><p>${aman(p.cocok)}</p><p>Filenya format .xlsx, bisa dibuka di Microsoft Excel atau Google Sheets.</p></div></div></section>
+const isiRinci = x => Array.isArray(x) ? `<ul>${x.map(t => `<li>${aman(t)}</li>`).join("")}</ul>` : `<p>${aman(x)}</p>`;
+const rincian = p => {
+  const L = p.lisensi, R = p.refund;
+  const baris = [
+    ...(p.rincian || []).map(([j, x]) => [aman(j), isiRinci(x)]),
+    L && ["Lisensi", `<h3>Boleh</h3><p>${aman(L.boleh)}</p><h3>Nggak boleh</h3><p>${aman(L.jangan)}</p>${usul(L.usulan, "Ini masih usulan, belum final.")}`],
+    R && ["Kalau filenya bermasalah", `<p>${aman(R.teks)}</p>${usul(R.usulan, "Ini masih usulan, belum final.")}`],
+    p.tanya && ["Yang mungkin kamu tanyain", p.tanya.map(([t, j]) => `<h3>${aman(t)}</h3><p>${aman(j)}</p>`).join("")]
+  ].filter(Boolean);
+  const sampul = [...(p.sampul || []), ...(p.siap ? [["Harga", rp(p.harga)]] : [["Status", "lagi dibuat"]])];
+  return `${kepala}<main>
+<section class="terbuka jarak ${aman(p.warna)}"><a class="kuping" href="#template">Semua template</a><div class="lebar dua">
+<div class="kiri"><div class="sampul"><h1>${aman(p.nama)}</h1><dl>${sampul.map(([a, b]) => `<div><dt>${aman(a)}</dt><dd>${aman(b)}</dd></div>`).join("")}</dl></div>
+<div class="beli"><p class="ringkas">${aman(p.ringkas)}</p>${beli(p)}</div></div>
+<div class="kanan">${demo(p)}</div></div></section>
+${p.cerita ? `<section class="jarak bagian"><div class="lebar"><p class="cerita">${aman(p.cerita)}</p></div></section>` : ""}
+${berkas(p)}
+${baris.length ? `<section class="jarak bagian"><div class="lebar"><h2>Baca dulu sebelum beli</h2><dl class="rinci">${baris.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("")}</dl></div></section>` : ""}
+${p.siap ? `<section class="tutup jarak ${aman(p.warna)}"><div class="lebar"><div><h2>${aman(p.nama)}</h2><p class="angka">${rp(p.harga)}</p></div><div>${beli(p)}</div></div></section>` : ""}
 </main>${kaki()}`;
+};
 
 const wadah = document.getElementById("toko");
 let tampil = null;
@@ -139,6 +176,7 @@ const buka = pertama => {
     wadah.innerHTML = p ? rincian(p) : beranda();
     document.title = p ? `${p.nama} - ${TOKO.nama}` : TOKO.nama;
     hitungUlang();
+    if (p) pilihLembar(p, "Bulan ini");
   }
   if (p || !id || id === "beranda") { if (!pertama || p) scrollTo(0, 0); }
   else document.getElementById(id)?.scrollIntoView();
@@ -170,6 +208,12 @@ wadah.addEventListener("click", e => {
     simpan(); tampil = null;
     const y = scrollY; buka(true); scrollTo(0, y);
     document.getElementById("ulang")?.focus({ preventScroll: true });
+    return;
+  }
+  const t = e.target.closest("[data-lembar]");
+  if (t) {
+    pilihLembar(TOKO.produk.find(x => x.id === tampil), t.dataset.lembar);
+    if (t.closest(".langkah") && matchMedia("(max-width:959px)").matches) document.querySelector(".buku").scrollIntoView({ block: "start" });
     return;
   }
   /* pencet link yang hash-nya sama kayak sekarang tetap harus pindah */

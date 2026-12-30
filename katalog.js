@@ -8,7 +8,7 @@ const TOKO = {
 
   kontak: {
     whatsapp: "",                     // isi pakai 62 di depan, contoh: 6281200000000
-    email: ""                         // email khusus toko
+    email: "rmagung@astacala.org"     // email buat pembeli
   },
 
   produk: [

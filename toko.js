@@ -82,7 +82,7 @@ const hitungUlang = () => {
 
 /* ---------- pembayaran ---------- */
 const linkSah = s => { try { const u = new URL(String(s).trim()); return u.protocol === "https:" ? u.href : ""; } catch { return ""; } };
-const usul = (ya, teks) => ya && TOKO.modeContoh ? `<p class="usulan">${teks}</p>` : "";
+const usul = (ya, teks) => ya ? `<p class="usulan">${teks}</p>` : "";
 const beli = p => {
   const link = p.siap && linkSah(p.linkBayar);
   if (link) return `<a class="tombol" href="${aman(link)}" target="_blank" rel="noopener">Beli ${rp(p.harga)}</a><p class="kecil">Bayarnya di halaman Mayar. Link unduhan dikirim otomatis setelah pembayaran terkonfirmasi.</p>`;
@@ -118,7 +118,7 @@ const berkas = p => {
 };
 
 /* ---------- halaman ---------- */
-const kepala = `${TOKO.modeContoh ? `<div class="draf jarak"><p class="lebar">Toko ini masih contoh. Harga dan aturannya belum final, dan belum bisa beli.</p></div>` : ""}
+const kepala = `${TOKO.pita ? `<div class="draf jarak"><p class="lebar">${aman(TOKO.pita)}</p></div>` : ""}
 <header class="jarak"><div class="lebar"><a class="nama" href="#beranda">${aman(TOKO.nama)}</a>
 <nav aria-label="Menu"><a href="#template">Template</a><a href="#cara-beli">Cara beli</a></nav></div></header>`;
 

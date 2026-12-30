@@ -1,8 +1,8 @@
 /* SEMUA YANG BISA LO GANTI ADA DI FILE INI.
-   Teks bertanda USULAN muncul dengan catatan "belum final" di halaman selama modeContoh masih true. */
+   Lisensi atau refund yang ditandai usulan: true muncul dengan catatan "belum final" di halaman. */
 const TOKO = {
   nama: "Lembar Beres",
-  modeContoh: true,                   // ubah jadi false kalau harga, lisensi, dan refund udah final
+  pita: "Pembayarannya lagi disiapin, jadi belum bisa beli dulu. Hitungannya udah bisa dicoba.",   // tulisan di pita atas, kosongin kalau nggak perlu
   kalimat: "Template spreadsheet buat urusan uang yang biasanya cuma diingat-ingat. Hitungannya bisa kamu coba di sini sebelum beli.",
   caraBeli: "Pilih template, coba hitungannya, terus bayar di Mayar pakai QRIS, transfer bank, atau dompet digital. Begitu pembayarannya terkonfirmasi, Mayar otomatis ngirim link unduhannya. Satu pembayaran buat satu template.",
 
@@ -17,7 +17,7 @@ const TOKO = {
       siap: true,                     // false = filenya belum ada, nggak ditawarin buat dibeli
       warna: "kuning",                // warna map: kuning, pink, biru, hijau
       nama: "Budget gaji bulanan",
-      harga: 49000,                   // USULAN, angka saja tanpa titik
+      harga: 49000,                   // angka saja tanpa titik, samain sama harga di Mayar
       linkBayar: "",                  // TEMPEL LINK PEMBAYARAN MAYAR DI SINI (https://...). Kosong = belum bisa dibeli
       coba: "budget",
       ringkas: "Bagi gaji ke tiap pos, catat yang kepakai, lihat jatah mana yang mau habis.",
@@ -51,14 +51,14 @@ const TOKO = {
         ["Yang kamu butuhin", "Aplikasi yang bisa buka dan ngedit file .xlsx, misalnya Microsoft Excel atau Google Sheets. Nggak ada makro di dalamnya. Kalau Excel nampilin Protected View, pencet Enable Editing dulu."]
       ],
 
-      // USULAN: dua bagian ini keputusan lo
+      // Udah disetujui 30 Des 2026
       lisensi: {
-        usulan: true,
+        usulan: false,
         boleh: "Dipakai sendiri atau serumah, di semua perangkatmu, dan diubah sesukamu. Salinan buat tahun berikutnya juga boleh.",
         jangan: "Dijual lagi, dibagiin ke orang lain, atau dijadiin bahan template yang kamu jual."
       },
       refund: {
-        usulan: true,
+        usulan: false,
         teks: "Kalau filenya nggak bisa dibuka atau isinya beda dari halaman ini, kabari dalam 7 hari sejak beli. Filenya diperbaiki, atau uangmu dikembalikan."
       },
 
